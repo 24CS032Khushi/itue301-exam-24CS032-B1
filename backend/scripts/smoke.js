@@ -1,0 +1,116 @@
+const assert = require('node:assert/strict');
+const { randomUUID, randomBytes } = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+const { once } = require('node:events');
+const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
+const connectDatabase = require('../config/database');
+const app = require('../app');
+const models = [require('../models/User'), require('../models/Doctor'), require('../models/Appointment')];
+
+const dbName = 'medislot_smoke_' + randomUUID().replaceAll('-', '');
+process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/' + dbName;
+process.env.JWT_SECRET = randomBytes(48).toString('hex');
+const password = randomBytes(24).toString('hex');
+
+async function smoke() {
+  let server;
+  try {
+    await connectDatabase();
+    await Promise.all(models.map(model => model.init()));
+    const seed = spawnSync(process.execPath, ['scripts/seed.js'], {
+      env: { ...process.env, SEED_PASSWORD: password }, stdio: 'inherit'
+    });
+    assert.equal(seed.status, 0, 'Seed script');
+
+    server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const base = 'http://127.0.0.1:' + server.address().port + '/api/v1';
+
+    async function request(method, path, expected, body, token) {
+      const headers = {};
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (token) headers.Authorization = 'Bearer ' + token;
+      const response = await fetch(base + path, { method, headers, body: JSON.stringify(body) });
+      assert.equal(response.status, expected, method + ' ' + path);
+      const data = await response.json();
+      assert.equal(data.success, expected < 400);
+      assert.doesNotMatch(JSON.stringify(data), /"password"\s*:/);
+      return data;
+    }
+
+    await request('GET', '/appointments/unknown', 404);
+    await request('GET', '/appointments/my', 401);
+    const accounts = { name: 'Smoke Patient', email: 'smoke@medislot.test', password, phone: '1234567890', role: 'admin' };
+    const { user } = await request('POST', '/auth/register', 201, accounts);
+    assert.equal(user.role, 'patient');
+    await request('POST', '/auth/register', 409, accounts);
+    const validation = await request('POST', '/auth/register', 400, { ...accounts, phone: 'bad' });
+    assert.ok(validation.errors.length);
+    await request('POST', '/auth/login', 401, { email: accounts.email, password: 'wrong-password' });
+
+    const { token } = await request('POST', '/auth/login', 200, accounts);
+    const claims = jwt.verify(token, process.env.JWT_SECRET);
+    assert.equal(claims.id, user.id);
+    assert.equal(claims.role, 'patient');
+    assert.equal(claims.exp - claims.iat, 3600);
+    const expired = jwt.sign({ id: user.id, role: 'patient' }, process.env.JWT_SECRET, { expiresIn: -1 });
+    await request('GET', '/appointments/my', 401, undefined, expired);
+    const { token: doctorToken } = await request('POST', '/auth/login', 200, { email: 'doctor@medislot.test', password });
+    const { token: otherToken } = await request('POST', '/auth/login', 200, { email: 'patient@medislot.test', password });
+    const { doctors } = await request('GET', '/doctors', 200);
+    assert.equal(doctors.length, 3);
+    const doctor = doctors.find(item => item.isAvailable);
+    const unavailable = doctors.find(item => !item.isAvailable);
+    assert.ok(unavailable);
+    const availabilityPath = '/doctors/' + unavailable._id;
+    await request('PATCH', availabilityPath, 403, undefined, token);
+    assert.equal((await request('PATCH', availabilityPath, 200, undefined, doctorToken)).doctor.isAvailable, true);
+    assert.equal((await request('PATCH', availabilityPath, 200, undefined, doctorToken)).doctor.isAvailable, false);
+
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    const body = { doctorId: doctor._id, date: tomorrow, timeSlot: '09:00', visitType: 'video', fee: 1 };
+    for (const invalid of [{ doctorId: 'bad' }, { date: '2000-01-01' }, { date: '2099-02-30' }, { timeSlot: '09:15' }, { visitType: 'phone' }, { doctorId: unavailable._id }, { doctorId: '000000000000000000000000' }]) {
+      await request('POST', '/appointments', 400, { ...body, ...invalid }, token);
+    }
+
+    const { appointment } = await request('POST', '/appointments', 201, body, token);
+    assert.equal(appointment.fee, Math.round(doctor.consultationFee * 0.8));
+    assert.equal(appointment.date, tomorrow + 'T00:00:00.000Z');
+    await request('POST', '/appointments', 409, { ...body, date: tomorrow + 'T18:00:00Z' }, otherToken);
+    assert.equal((await request('GET', '/appointments/my', 200, undefined, otherToken)).appointments.length, 0);
+    const { appointments } = await request('GET', '/appointments/my', 200, undefined, token);
+    assert.equal(appointments[0].doctorId.name, doctor.name);
+    assert.equal(appointments[0].doctorId.specialization, doctor.specialization);
+
+    const cancel = '/appointments/' + appointment._id + '/cancel';
+    await request('PATCH', '/appointments/bad/cancel', 400, undefined, token);
+    await request('PATCH', cancel, 403, undefined, otherToken);
+    assert.equal((await request('PATCH', cancel, 200, undefined, token)).appointment.status, 'cancelled');
+    await request('PATCH', cancel, 400, undefined, token);
+
+    const reuse = await request('POST', '/appointments', 201, { ...body, visitType: 'in-person' }, otherToken);
+    assert.equal(reuse.appointment.fee, doctor.consultationFee);
+    assert.notEqual(reuse.appointment.appointmentNo, appointment.appointmentNo);
+    const path = '/appointments/' + reuse.appointment._id + '/status';
+    await request('PATCH', path, 403, { status: 'checked-in' }, otherToken);
+    await request('PATCH', path, 400, { status: 'completed' }, doctorToken);
+    for (const status of ['checked-in', 'in-consultation', 'completed']) {
+      assert.equal((await request('PATCH', path, 200, { status }, doctorToken)).appointment.status, status);
+    }
+    await request('PATCH', path, 400, { status: 'checked-in' }, doctorToken);
+    console.log('MongoDB-backed API smoke checks passed.');
+  } finally {
+    if (server?.listening) await new Promise(resolve => server.close(resolve));
+    try {
+      if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();
+    } finally {
+      await mongoose.disconnect();
+    }
+  }
+}
+
+smoke().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
