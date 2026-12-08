@@ -31,6 +31,21 @@ The [Chrome network capture](evidence/doctor-panel-network.txt) used disabled br
 
 To reproduce the exam screenshots, run `npm run build` in `frontend` and capture the terminal line for `DoctorPanel-*.js`. Run `npm run preview`, open its login page in a fresh Chrome tab, and open DevTools **Network**. Enable **Disable cache** and **Preserve log**, select **Slow 3G** (or add a custom profile with 400 kb/s download and upload and 400 ms latency), and filter for `DoctorPanel`. Reload and capture the empty request list, then sign in as the seeded doctor and capture the chunk request after the route changes to `/doctor`.
 
+## Doctor directory cache
+
+`GET /api/v1/doctors` caches the directory for 60 seconds. A successful doctor availability toggle clears the cache. The next GET returns `X-Cache: MISS` and the updated availability.
+
+| X-Cache | Run 1 (ms) | Run 2 (ms) | Run 3 (ms) | Average (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| MISS | 3.88 | 2.91 | 2.76 | 3.18 |
+| HIT | 2.30 | 2.42 | 1.08 | 1.94 |
+
+In this local run, hits averaged 1.24 ms faster because the cache bypassed the MongoDB directory query.
+
+Run `npm test` in `backend` to reproduce the [recorded timings](evidence/cache-smoke.txt). The test uses Node fetch on localhost and measures through JSON parsing. It starts with an empty cache, verifies the first MISS/HIT pair, then toggles availability before each remaining pair and checks the returned doctor data.
+
+To collect the Postman screenshots, send GET `http://localhost:5000/api/v1/doctors` after restarting the API. Capture the response time and `X-Cache: MISS` header, then repeat the GET for `HIT`. Before each additional pair, authenticate as the seeded doctor and PATCH `/api/v1/doctors/:id` with that doctor's Bearer token to clear the cache.
+
 ## Concurrent booking
 
 The slot lookup and insert are separate operations. Two simultaneous requests, including requests handled by different instances, can both see an empty slot and insert a booking.

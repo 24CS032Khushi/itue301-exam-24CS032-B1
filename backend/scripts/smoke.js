@@ -39,6 +39,16 @@ async function smoke() {
       return data;
     }
 
+    async function measureDirectory(expectedCache) {
+      const start = performance.now();
+      const response = await fetch(base + '/doctors');
+      const { doctors } = await response.json();
+      const ms = performance.now() - start;
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('X-Cache'), expectedCache);
+      return { doctors, ms };
+    }
+
     await request('GET', '/appointments/unknown', 404);
     await request('GET', '/appointments/my', 401);
     const accounts = { name: 'Smoke Patient', email: 'smoke@medislot.test', password, phone: '1234567890', role: 'admin' };
@@ -58,15 +68,31 @@ async function smoke() {
     await request('GET', '/appointments/my', 401, undefined, expired);
     const { token: doctorToken } = await request('POST', '/auth/login', 200, { email: 'doctor@medislot.test', password });
     const { token: otherToken } = await request('POST', '/auth/login', 200, { email: 'patient@medislot.test', password });
-    const { doctors } = await request('GET', '/doctors', 200);
+    const firstMiss = await measureDirectory('MISS');
+    const { doctors } = firstMiss;
     assert.equal(doctors.length, 3);
     const doctor = doctors.find(item => item.isAvailable);
     const unavailable = doctors.find(item => !item.isAvailable);
     assert.ok(unavailable);
     const availabilityPath = '/doctors/' + unavailable._id;
     await request('PATCH', availabilityPath, 403, undefined, token);
-    assert.equal((await request('PATCH', availabilityPath, 200, undefined, doctorToken)).doctor.isAvailable, true);
-    assert.equal((await request('PATCH', availabilityPath, 200, undefined, doctorToken)).doctor.isAvailable, false);
+    const firstHit = await measureDirectory('HIT');
+    assert.deepEqual(firstHit.doctors, doctors);
+    const misses = [firstMiss.ms];
+    const hits = [firstHit.ms];
+    for (const available of [true, false]) {
+      assert.equal((await request('PATCH', availabilityPath, 200, undefined, doctorToken)).doctor.isAvailable, available);
+      const miss = await measureDirectory('MISS');
+      const hit = await measureDirectory('HIT');
+      assert.equal(miss.doctors.find(item => item._id === unavailable._id).isAvailable, available);
+      assert.deepEqual(hit.doctors, miss.doctors);
+      misses.push(miss.ms);
+      hits.push(hit.ms);
+    }
+    for (const [cache, samples] of [['MISS', misses], ['HIT', hits]]) {
+      const average = samples.reduce((total, sample) => total + sample, 0) / samples.length;
+      console.log(`Cache ${cache} (ms): ${samples.map(sample => sample.toFixed(2)).join(', ')} | average ${average.toFixed(2)}`);
+    }
 
     const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     const body = { doctorId: doctor._id, date: tomorrow, timeSlot: '09:00', visitType: 'video', fee: 1 };
