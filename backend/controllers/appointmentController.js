@@ -30,6 +30,14 @@ exports.listMine = async (req, res) => {
   res.json({ success: true, appointments });
 };
 
+exports.listForDoctor = async (req, res) => {
+  const appointments = await Appointment.find({ doctorId: req.doctor._id })
+    .select('appointmentNo patientId date timeSlot visitType fee status')
+    .sort({ date: 1, timeSlot: 1 })
+    .populate('patientId', 'name');
+  res.json({ success: true, doctor: req.doctor, appointments });
+};
+
 exports.cancel = async (req, res) => {
   const appointment = await Appointment.findById(req.params.id);
   if (!appointment) return res.status(404).json({ success: false, message: 'Appointment not found.' });
@@ -47,7 +55,7 @@ exports.cancel = async (req, res) => {
 
 exports.updateStatus = async (req, res) => {
   const { status } = req.body || {};
-  const appointment = await Appointment.findById(req.params.id);
+  const appointment = await Appointment.findOne({ _id: req.params.id, doctorId: req.doctor._id });
   if (!appointment) return res.status(404).json({ success: false, message: 'Appointment not found.' });
 
   const currentIndex = visitProgress.indexOf(appointment.status);
@@ -55,7 +63,8 @@ exports.updateStatus = async (req, res) => {
     return res.status(400).json({ success: false, message: 'Select the next status in the visit sequence.' });
   }
   const updated = await Appointment.findOneAndUpdate(
-    { _id: appointment.id, status: appointment.status }, { status }, { returnDocument: 'after' }
+    { _id: appointment.id, doctorId: req.doctor._id, status: appointment.status },
+    { status }, { returnDocument: 'after' }
   );
   if (!updated) return res.status(400).json({ success: false, message: 'Appointment status has already changed.' });
   res.json({ success: true, appointment: updated });

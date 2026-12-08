@@ -1,0 +1,6 @@
+Chrome DevTools Protocol capture against Vite production preview.
+Custom 3G profile: 400 ms latency, 400 kb/s down and up; browser cache disabled.
+On guest and patient routes: 0 DoctorPanel requests.
+After linked doctor login and navigation to /doctor: 1 DoctorPanel request.
+Requested chunk: /assets/DoctorPanel-DfQPUorB.js
+Chrome duration: 447.70 ms

@@ -10,6 +10,14 @@ export const statusLabels = {
 
 export const visitLabels = { 'in-person': 'In-person', video: 'Video' }
 
+export const statusColors = {
+  booked: 'blue',
+  'checked-in': 'teal',
+  'in-consultation': 'orange',
+  completed: 'green',
+  cancelled: 'slate',
+}
+
 export function formatDate(date) {
   return date.slice(0, 10).split('-').reverse().join('/')
 }

@@ -66,25 +66,31 @@ async function smoke() {
     assert.equal(claims.exp - claims.iat, 3600);
     const expired = jwt.sign({ id: user.id, role: 'patient' }, process.env.JWT_SECRET, { expiresIn: -1 });
     await request('GET', '/appointments/my', 401, undefined, expired);
-    const { token: doctorToken } = await request('POST', '/auth/login', 200, { email: 'doctor@medislot.test', password });
+    const { token: doctorToken } = await request('POST', '/auth/login', 200, { email: 'asha@medislot.test', password });
+    const { token: devToken } = await request('POST', '/auth/login', 200, { email: 'dev@medislot.test', password });
+    const { token: miraToken } = await request('POST', '/auth/login', 200, { email: 'mira@medislot.test', password });
     const { token: otherToken } = await request('POST', '/auth/login', 200, { email: 'patient@medislot.test', password });
     const firstMiss = await measureDirectory('MISS');
     const { doctors } = firstMiss;
     assert.equal(doctors.length, 3);
-    const doctor = doctors.find(item => item.isAvailable);
+    const doctor = doctors.find(item => item.name === 'Dr. Asha Shah');
     const unavailable = doctors.find(item => !item.isAvailable);
     assert.ok(unavailable);
-    const availabilityPath = '/doctors/' + unavailable._id;
+    const availabilityPath = '/doctors/' + doctor._id;
     await request('PATCH', availabilityPath, 403, undefined, token);
+    await request('PATCH', availabilityPath, 403, undefined, devToken);
+    await request('GET', '/appointments/doctor', 401);
+    await request('GET', '/appointments/doctor', 403, undefined, token);
+    assert.equal((await request('GET', '/appointments/doctor', 200, undefined, miraToken)).doctor._id, unavailable._id);
     const firstHit = await measureDirectory('HIT');
     assert.deepEqual(firstHit.doctors, doctors);
     const misses = [firstMiss.ms];
     const hits = [firstHit.ms];
-    for (const available of [true, false]) {
+    for (const available of [false, true]) {
       assert.equal((await request('PATCH', availabilityPath, 200, undefined, doctorToken)).doctor.isAvailable, available);
       const miss = await measureDirectory('MISS');
       const hit = await measureDirectory('HIT');
-      assert.equal(miss.doctors.find(item => item._id === unavailable._id).isAvailable, available);
+      assert.equal(miss.doctors.find(item => item._id === doctor._id).isAvailable, available);
       assert.deepEqual(hit.doctors, miss.doctors);
       misses.push(miss.ms);
       hits.push(hit.ms);
@@ -103,6 +109,13 @@ async function smoke() {
     const { appointment } = await request('POST', '/appointments', 201, body, token);
     assert.equal(appointment.fee, Math.round(doctor.consultationFee * 0.8));
     assert.equal(appointment.date, tomorrow + 'T00:00:00.000Z');
+    const inbox = await request('GET', '/appointments/doctor', 200, undefined, doctorToken);
+    assert.equal(inbox.doctor._id, doctor._id);
+    assert.equal(inbox.appointments[0].patientId.name, accounts.name);
+    assert.equal(inbox.appointments[0].appointmentNo, appointment.appointmentNo);
+    assert.equal(inbox.appointments[0].patientId.email, undefined);
+    assert.equal((await request('GET', '/appointments/doctor', 200, undefined, devToken)).appointments.length, 0);
+    await request('PATCH', '/appointments/' + appointment._id + '/status', 404, { status: 'checked-in' }, devToken);
     await request('POST', '/appointments', 409, { ...body, date: tomorrow + 'T18:00:00Z' }, otherToken);
     assert.equal((await request('GET', '/appointments/my', 200, undefined, otherToken)).appointments.length, 0);
     const { appointments } = await request('GET', '/appointments/my', 200, undefined, token);
@@ -123,6 +136,8 @@ async function smoke() {
     await request('PATCH', path, 400, { status: 'completed' }, doctorToken);
     for (const status of ['checked-in', 'in-consultation', 'completed']) {
       assert.equal((await request('PATCH', path, 200, { status }, doctorToken)).appointment.status, status);
+      const patientView = await request('GET', '/appointments/my', 200, undefined, otherToken);
+      assert.equal(patientView.appointments.find(item => item._id === reuse.appointment._id).status, status);
     }
     await request('PATCH', path, 400, { status: 'checked-in' }, doctorToken);
     console.log('MongoDB-backed API smoke checks passed.');

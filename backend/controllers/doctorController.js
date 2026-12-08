@@ -1,4 +1,5 @@
 const Doctor = require('../models/Doctor');
+const mongoose = require('mongoose');
 const NodeCache = require('node-cache');
 
 const cache = new NodeCache({ stdTTL: 60, useClones: false });
@@ -19,7 +20,13 @@ exports.list = async (req, res) => {
 };
 
 exports.toggleAvailability = async (req, res) => {
-  const doctor = await Doctor.findByIdAndUpdate(req.params.id, [
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid doctor identifier.' });
+  }
+  if (!req.doctor._id.equals(req.params.id)) {
+    return res.status(403).json({ success: false, message: 'You can only update your own availability.' });
+  }
+  const doctor = await Doctor.findByIdAndUpdate(req.doctor._id, [
     { $set: { isAvailable: { $not: ['$isAvailable'] } } }
   ], { returnDocument: 'after', updatePipeline: true });
   if (!doctor) return res.status(404).json({ success: false, message: 'Doctor not found.' });

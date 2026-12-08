@@ -1,13 +1,5 @@
 import { CalendarDays, Clock3, Stethoscope } from 'lucide-react'
-import { formatDate, formatFee, statusLabels, visitLabels } from '../appointmentDetails'
-
-const statusColors = {
-  booked: 'blue',
-  'checked-in': 'teal',
-  'in-consultation': 'orange',
-  completed: 'green',
-  cancelled: 'slate',
-}
+import { formatDate, formatFee, statusColors, statusLabels, visitLabels } from '../appointmentDetails'
 
 export default function AppointmentCard({ appointmentNo, doctorName, date, timeSlot, visitType, status, fee, onCancel }) {
   return (

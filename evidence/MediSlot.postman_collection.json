@@ -215,12 +215,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"doctor@medislot.test\",\n  \"password\": \"{{seedPassword}}\"\n}"
+              "raw": "{\n  \"email\": \"asha@medislot.test\",\n  \"password\": \"{{seedPassword}}\"\n}"
             }
           }
         },
         {
-          "name": "List doctors and select IDs",
+          "name": "List doctors",
           "event": [
             {
               "listen": "test",
@@ -228,10 +228,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "const doctors = pm.response.json().doctors;",
-                  "const available = doctors.find(doctor => doctor.isAvailable);",
-                  "const other = doctors.find(doctor => doctor._id !== available?._id);",
-                  "if (available && other) { pm.collectionVariables.set(\"doctorId\", available._id); pm.collectionVariables.set(\"cacheDoctorId\", other._id); }"
+                  "pm.test(\"Doctor directory\", () => pm.expect(pm.response.json().doctors.length).to.be.at.least(3));"
                 ]
               }
             }
@@ -249,6 +246,46 @@
             },
             "auth": {
               "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Load signed-in doctor profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const doctor = pm.response.json().doctor;",
+                  "pm.collectionVariables.set(\"doctorId\", doctor._id);",
+                  "pm.collectionVariables.set(\"cacheDoctorId\", doctor._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{doctorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/appointments/doctor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "appointments",
+                "doctor"
+              ]
             }
           }
         }
