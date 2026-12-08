@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
 const { visitProgress } = require('../config/appointmentRules');
+const appointmentEvents = require('../events/appointmentEvents');
 
 exports.book = async (req, res) => {
   const { doctorId, date, timeSlot, visitType } = req.appointment;
@@ -20,6 +21,7 @@ exports.book = async (req, res) => {
     doctorId, date, timeSlot, visitType, fee
   });
   res.status(201).json({ success: true, appointment });
+  appointmentEvents.booked({ appointmentNo: appointment.appointmentNo, doctorName: doctor.name, date, timeSlot });
 };
 
 exports.listMine = async (req, res) => {

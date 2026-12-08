@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const mongoose = require('mongoose');
 const connectDatabase = require('./config/database');
 const app = require('./app');
+require('./listeners/reminderListener');
 const models = [require('./models/User'), require('./models/Doctor'), require('./models/Appointment')];
 
 async function start() {

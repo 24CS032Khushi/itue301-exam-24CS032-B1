@@ -1,0 +1,12 @@
+MongoDB connected.
+MediSlot API listening on port 5017
+[POST] [/api/v1/auth/login] [200] [252.87 ms]
+[GET] [/api/v1/doctors] [200] [3.62 ms]
+[REMINDER] start 2026-12-08T08:50:11.443Z MS-25190c48-9b40-4a1a-8fa8-1a42a19e49f4 Dr. Asha Shah 2026-12-09T00:00:00.000Z 09:00
+[POST] [/api/v1/appointments] [201] [15.55 ms]
+[POST] [/api/v1/appointments] [409] [4.56 ms]
+[REMINDER] done 2026-12-08T08:50:13.449Z MS-25190c48-9b40-4a1a-8fa8-1a42a19e49f4
+
+Client received HTTP 201 in 17.60 ms before reminder completion.
+Reminder start-to-done wall time: 2006 ms.
+The duplicate booking returned HTTP 409 and did not start a second reminder.
