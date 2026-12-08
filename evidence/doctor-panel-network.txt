@@ -1,0 +1,7 @@
+Chrome DevTools Protocol network capture against the Vite production preview
+Custom 3G profile: 400 ms latency, 400 kb/s down and up; browser cache disabled.
+Guest, patient booking, patient appointments and patient attempt to open /doctor: 0 DoctorPanel requests.
+Doctor login navigated to /doctor and rendered Appointment status updates.
+DoctorPanel requests: 1
+Requested URL: http://127.0.0.1:4173/assets/DoctorPanel-C19OmSaT.js
+Chrome resource timing: 441.10 ms

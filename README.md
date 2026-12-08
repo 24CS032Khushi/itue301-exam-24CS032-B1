@@ -18,13 +18,18 @@ Run `npm test` from `backend` with local MongoDB running. The smoke test creates
 The API reaches Level 2 using resource URLs, HTTP methods and meaningful HTTP status codes.
 Clients discover actions from API documentation, so the API has no Level 3 hypermedia controls.
 
-## Frontend bundle baseline
+## Doctor Panel bundle comparison
 
 | Doctor Panel loading | Main JS | Gzip |
 | --- | ---: | ---: |
-| Eager | 343.59 kB | 111.18 kB |
+| Before, eager | 343.59 kB | 111.18 kB |
+| After, lazy | 344.95 kB | 111.80 kB |
 
-Measured with `npm run build` in `frontend`.
+Measured with Vite 8.4.2 using `npm run build`. See the [before build](evidence/build-before.txt) and [after build](evidence/build-after.txt). The after build emits a separate 0.66 kB DoctorPanel chunk (0.36 kB gzip); the main bundle grew by 1.36 kB in this build.
+
+The [Chrome network capture](evidence/doctor-panel-network.txt) used disabled browser caching and a custom 3G throttle. It recorded zero DoctorPanel requests on guest or patient routes, including a rejected patient visit to `/doctor`, and one request when a doctor opened the panel.
+
+To reproduce the exam screenshots, run `npm run build` in `frontend` and capture the terminal line for `DoctorPanel-*.js`. Run `npm run preview`, open its login page in a fresh Chrome tab, and open DevTools **Network**. Enable **Disable cache** and **Preserve log**, select **Slow 3G** (or add a custom profile with 400 kb/s download and upload and 400 ms latency), and filter for `DoctorPanel`. Reload and capture the empty request list, then sign in as the seeded doctor and capture the chunk request after the route changes to `/doctor`.
 
 ## Concurrent booking
 
