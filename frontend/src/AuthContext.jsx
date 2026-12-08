@@ -1,6 +1,5 @@
-import { createContext, useCallback, useContext, useState } from 'react'
-
-const AuthContext = createContext(null)
+import { useCallback, useState } from 'react'
+import { AuthContext } from './useAuth'
 const storageKey = 'medislot.session'
 
 function readSession() {
@@ -36,8 +35,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  return useContext(AuthContext)
 }

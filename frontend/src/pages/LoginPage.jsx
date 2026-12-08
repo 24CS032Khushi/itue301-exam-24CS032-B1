@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, CalendarDays, Check, Eye, EyeOff } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import { api, apiMessage } from '../api'
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../useAuth'
 import Brand from '../components/Brand'
 
 export default function LoginPage() {

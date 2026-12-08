@@ -1,10 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, CalendarCheck, CheckCircle2, Stethoscope, Video } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatDate, formatFee, timeSlots, visitLabels } from '../appointmentDetails'
 import LoadingCards from '../components/LoadingCards'
+import { api, apiMessage, bearer } from '../api'
+import { useAuth } from '../useAuth'
 
-export default function BookAppointmentPage({ doctors = [], loading, directoryError, retry, book }) {
+export default function BookAppointmentPage() {
+  const { token, logout } = useAuth()
+  const [doctors, setDoctors] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [directoryError, setDirectoryError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const [doctorId, setDoctorId] = useState('')
   const [date, setDate] = useState('')
   const [timeSlot, setTimeSlot] = useState('')
@@ -12,8 +19,29 @@ export default function BookAppointmentPage({ doctors = [], loading, directoryEr
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [confirmation, setConfirmation] = useState('')
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
 
-  const today = new Date().toISOString().slice(0, 10)
+  useEffect(() => {
+    const request = new AbortController()
+    api.get('/doctors', { signal: request.signal })
+      .then(({ data }) => {
+        if (!request.signal.aborted) setDoctors(data.doctors)
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setDirectoryError('Unable to load the doctor directory. Please try again.')
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setLoading(false)
+      })
+    return () => request.abort()
+  }, [attempt])
+
+  function retry() {
+    setDirectoryError('')
+    setLoading(true)
+    setAttempt(value => value + 1)
+  }
+
   const doctor = doctors.find(item => item._id === doctorId && item.isAvailable)
   const fee = doctor && (visitType === 'video' ? Math.round(doctor.consultationFee * 0.8) : doctor.consultationFee)
 
@@ -26,7 +54,7 @@ export default function BookAppointmentPage({ doctors = [], loading, directoryEr
   async function submit(event) {
     event.preventDefault()
     if (saving) return
-    if (!doctor || !date || date < today || !timeSlots.includes(timeSlot)) {
+    if (!doctor || !date || date < new Date().toISOString().slice(0, 10) || !timeSlots.includes(timeSlot)) {
       setError('Choose an available doctor, a date and a time slot.')
       return
     }
@@ -35,11 +63,12 @@ export default function BookAppointmentPage({ doctors = [], loading, directoryEr
     setError('')
     setConfirmation('')
     try {
-      const appointment = await book({ doctorId, date, timeSlot, visitType })
-      setConfirmation(appointment.appointmentNo)
+      const { data } = await api.post('/appointments', { doctorId, date, timeSlot, visitType }, bearer(token))
+      setConfirmation(data.appointment.appointmentNo)
       setTimeSlot('')
     } catch (failure) {
-      setError(failure.message)
+      if (failure.response?.status === 401) logout()
+      else setError(apiMessage(failure, 'Unable to book your appointment. Please try again.'))
     } finally {
       setSaving(false)
     }

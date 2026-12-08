@@ -1,13 +1,62 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarDays, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { statusLabels, visitLabels } from '../appointmentDetails'
 import AppointmentCard from '../components/AppointmentCard'
 import LoadingCards from '../components/LoadingCards'
+import { api, apiMessage, bearer } from '../api'
+import { useAuth } from '../useAuth'
 
-export default function MyAppointmentsPage({ appointments = [], loading, error, retry, cancel, cancelling, actionMessage }) {
+export default function MyAppointmentsPage() {
+  const { token, logout } = useAuth()
+  const [appointments, setAppointments] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [cancelling, setCancelling] = useState('')
+  const [actionMessage, setActionMessage] = useState(null)
   const [status, setStatus] = useState('All')
   const [visitType, setVisitType] = useState('All')
+
+  useEffect(() => {
+    const request = new AbortController()
+    api.get('/appointments/my', { ...bearer(token), signal: request.signal })
+      .then(({ data }) => {
+        if (!request.signal.aborted) setAppointments(data.appointments)
+      })
+      .catch(failure => {
+        if (request.signal.aborted) return
+        if (failure.response?.status === 401) logout()
+        else setError('Unable to load your appointments. Please try again.')
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setLoading(false)
+      })
+    return () => request.abort()
+  }, [token, logout, attempt])
+
+  function retry() {
+    setLoading(true)
+    setError('')
+    setAttempt(value => value + 1)
+  }
+
+  async function cancel(appointmentNo) {
+    const appointment = appointments.find(item => item.appointmentNo === appointmentNo)
+    if (!appointment || cancelling) return
+    setCancelling(appointmentNo)
+    setActionMessage({ kind: 'pending', text: 'Cancelling your appointment…' })
+    try {
+      const { data } = await api.patch('/appointments/' + appointment._id + '/cancel', undefined, bearer(token))
+      setAppointments(current => current.map(item => item._id === appointment._id ? data.appointment : item))
+      setActionMessage({ kind: 'success', text: 'Appointment cancelled.' })
+    } catch (failure) {
+      if (failure.response?.status === 401) logout()
+      else setActionMessage({ kind: 'error', text: apiMessage(failure, 'Unable to cancel your appointment. Please try again.') })
+    } finally {
+      setCancelling('')
+    }
+  }
   const filtered = appointments.filter(appointment =>
     (status === 'All' || appointment.status === status) &&
     (visitType === 'All' || appointment.visitType === visitType)
@@ -42,7 +91,7 @@ export default function MyAppointmentsPage({ appointments = [], loading, error, 
       ) : filtered.length ? (
         <div className="appointment-list">
           {filtered.map(item => (
-            <fieldset className="card-fieldset" key={item._id} disabled={cancelling === item.appointmentNo}>
+            <fieldset className="card-fieldset" key={item._id} disabled={Boolean(cancelling)}>
               <AppointmentCard appointmentNo={item.appointmentNo} doctorName={item.doctorId?.name || 'Doctor unavailable'} date={item.date} timeSlot={item.timeSlot} visitType={item.visitType} status={item.status} fee={item.fee} onCancel={cancel} />
             </fieldset>
           ))}

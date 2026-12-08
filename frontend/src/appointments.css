@@ -71,6 +71,7 @@
 .cancel-button { color: #982b31; font-size: .85rem; }
 .cancel-button:hover:not(:disabled) { background: #fff1f2; }
 .action-message { margin-bottom: 1rem; }
+.action-message.pending { background: white; border: 1px solid var(--line); color: var(--muted); }
 
 .loading-cards, .inline-feedback { display: grid; gap: .65rem; justify-items: start; }
 .skeleton { width: 100%; padding: 1rem; display: grid; gap: .6rem; }

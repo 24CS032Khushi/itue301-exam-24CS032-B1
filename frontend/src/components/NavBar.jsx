@@ -1,6 +1,6 @@
 import { CalendarDays, CalendarPlus, ClipboardList, LogOut } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../useAuth'
 import Brand from './Brand'
 
 export default function NavBar() {
