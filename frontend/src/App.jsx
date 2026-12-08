@@ -4,6 +4,9 @@ import NavBar from './components/NavBar'
 import ProtectedRoute from './components/ProtectedRoute'
 import DoctorPanel from './pages/DoctorPanel'
 import LoginPage from './pages/LoginPage'
+import BookAppointmentPage from './pages/BookAppointmentPage'
+import MyAppointmentsPage from './pages/MyAppointmentsPage'
+import './appointments.css'
 
 function Workspace({ role, children }) {
   return (
@@ -21,8 +24,8 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<LoginPage />} />
-          <Route path="/book" element={<Workspace role="patient"><h1>Book an appointment</h1></Workspace>} />
-          <Route path="/my-appointments" element={<Workspace role="patient"><h1>My appointments</h1></Workspace>} />
+          <Route path="/book" element={<Workspace role="patient"><BookAppointmentPage /></Workspace>} />
+          <Route path="/my-appointments" element={<Workspace role="patient"><MyAppointmentsPage /></Workspace>} />
           <Route path="/doctor" element={<Workspace role="doctor"><DoctorPanel /></Workspace>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

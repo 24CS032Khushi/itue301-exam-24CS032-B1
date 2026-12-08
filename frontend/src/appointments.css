@@ -1,0 +1,92 @@
+.sr-only, .choice > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.booking-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 340px); gap: 1.5rem; align-items: start; }
+.booking-fields, .appointment-list { display: grid; gap: 1rem; min-width: 0; }
+.form-section, .booking-summary { padding: clamp(1rem, 3vw, 1.65rem); }
+.form-section, .card-fieldset { min-width: 0; min-inline-size: 0; margin: 0; }
+.form-section > h2 { margin-bottom: 1rem; }
+.form-section > div + div, .form-section .date-control + div { margin-top: 1.3rem; }
+.doctor-list { display: grid; gap: .65rem; }
+.choice { position: relative; display: block; cursor: pointer; min-width: 0; }
+.choice > input:focus-visible + span { outline: 3px solid #258b83; outline-offset: 3px; }
+.choice > input:checked + span { background: var(--wash); border-color: var(--teal); color: var(--teal-dark); }
+.choice > input:disabled + span { cursor: default; background: #f4f7f9; }
+.doctor-option-content, .slot-option { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 11px; background: white; }
+.doctor-option-content { padding: .75rem; gap: .75rem; min-height: 66px; }
+.choice:hover > input:not(:disabled) + span { border-color: var(--teal); }
+.doctor-option .feature-icon, .appointment-doctor .feature-icon { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; border-radius: 11px; }
+.choice-copy { flex: 1; display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+.choice-copy small { color: var(--muted); font-weight: 500; }
+.doctor-fee { font-variant-numeric: tabular-nums; font-size: .82rem; }
+.radio-mark { flex: 0 0 17px; width: 17px; height: 17px; border: 1px solid #8297a7; border-radius: 50%; }
+.choice > input:checked + span .radio-mark { border: 5px solid var(--teal); background: white; }
+.choice > input:disabled + span .radio-mark { visibility: hidden; }
+.date-control { display: block; max-width: 16rem; }
+.control-label { margin-bottom: .5rem; font-size: .875rem; font-weight: 650; }
+.slot-grid, .visit-toggle { display: grid; gap: .55rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.visit-toggle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slot-option { justify-content: center; min-height: 44px; gap: .45rem; padding: .45rem .2rem; font-variant-numeric: tabular-nums; }
+.booking-summary { position: sticky; top: 1rem; display: grid; gap: .85rem; border-top: 3px solid var(--teal); }
+.summary-list { margin: .2rem 0 0; padding-block: .25rem; }
+.summary-list div { display: flex; justify-content: space-between; gap: .8rem; padding: .48rem 0; font-size: .88rem; }
+.summary-list dt, .visit-details dt { color: var(--muted); }
+.summary-list dd, .visit-details dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.summary-list dd { text-align: end; }
+.payable { display: flex; justify-content: space-between; align-items: center; gap: .6rem; border-top: 1px solid var(--line); padding-top: .85rem; font-weight: 650; }
+.payable strong { color: var(--teal-dark); font-size: 1.65rem; letter-spacing: -.04em; }
+.summary-note { color: var(--muted); font-size: .82rem; }
+.booking-success { display: grid; gap: .5rem; }
+.booking-success svg { vertical-align: text-bottom; margin-right: .25rem; }
+
+.heading-with-action { display: flex; justify-content: space-between; gap: 1rem; align-items: end; }
+.heading-with-action .button { flex: 0 0 auto; }
+.appointment-toolbar { display: flex; gap: .85rem; align-items: end; padding: 1rem; margin-bottom: 1rem; }
+.appointment-toolbar label { flex: 0 1 180px; min-width: 0; }
+.results-count { margin: 0 0 .65rem auto; font-size: .875rem; }
+.card-fieldset { padding: 0; border: 0; }
+.appointment-card { padding: clamp(1rem, 3vw, 1.5rem); }
+.appointment-top, .appointment-doctor { display: flex; align-items: center; }
+.appointment-top { justify-content: space-between; gap: .65rem; flex-wrap: wrap; }
+.appointment-doctor { gap: .7rem; min-width: 0; }
+.appointment-number { font-size: .75rem; overflow-wrap: anywhere; margin-top: .2rem; }
+.status-pill, .video-tag { display: inline-block; font-weight: 750; font-size: .75rem; border-radius: 99px; padding: .28rem .62rem; white-space: nowrap; }
+.status-pill.blue { color: #204e88; background: #eaf2ff; }
+.status-pill.teal { color: #145b58; background: #e3f4f1; }
+.status-pill.orange { color: #89401b; background: #fff0df; }
+.status-pill.green { color: #215e3d; background: #e7f5e9; }
+.status-pill.slate { color: #48576a; background: #edf1f4; }
+.video-tag { color: #145b58; background: #e3f4f1; font-size: .63rem; padding: .2rem .35rem; }
+.visit-details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 1.15rem 0 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+.visit-details dt { display: flex; align-items: center; gap: .3rem; font-size: .78rem; margin-bottom: .33rem; }
+.visit-details dd { font-size: .91rem; }
+.appointment-actions { display: flex; justify-content: flex-end; margin-top: .85rem; }
+.cancel-button { color: #982b31; font-size: .85rem; }
+.cancel-button:hover:not(:disabled) { background: #fff1f2; }
+.action-message { margin-bottom: 1rem; }
+
+.loading-cards, .inline-feedback { display: grid; gap: .65rem; justify-items: start; }
+.skeleton { width: 100%; padding: 1rem; display: grid; gap: .6rem; }
+.skeleton span { display: block; background: #e9eff3; border-radius: 6px; height: .7rem; width: 75%; }
+.skeleton span:first-child { width: 37%; height: .9rem; }
+.skeleton span:last-child { width: 55%; }
+
+@media (max-width: 820px) {
+  .booking-layout { grid-template-columns: 1fr; }
+  .booking-summary { position: static; }
+}
+@media (max-width: 540px) {
+  .heading-with-action { align-items: start; flex-direction: column; }
+  .appointment-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .results-count { grid-column: 1 / -1; margin: 0; }
+  .visit-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .doctor-option-content { gap: .45rem; padding: .6rem; }
+  .doctor-option .feature-icon { display: none; }
+}
