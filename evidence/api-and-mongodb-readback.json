@@ -1,0 +1,53 @@
+{
+  "Booking": {
+    "status": 201,
+    "body": {
+      "success": true,
+      "appointment": {
+        "appointmentNo": "MS-cb7827f3-7245-4399-aede-6468b5b5d925",
+        "patientId": "6b17c6a7bfac53a63f660f11",
+        "doctorId": "6b17c6a601c176adb86687f4",
+        "date": "2026-12-09T00:00:00.000Z",
+        "timeSlot": "09:00",
+        "visitType": "video",
+        "fee": 400,
+        "status": "booked",
+        "_id": "6b17c6a89c77e74aa19152af",
+        "createdAt": "2026-12-08T08:58:16.314Z",
+        "updatedAt": "2026-12-08T08:58:16.314Z",
+        "__v": 0
+      }
+    }
+  },
+  "Duplicate booking": {
+    "status": 409,
+    "body": {
+      "success": false,
+      "message": "This time slot is already booked."
+    }
+  },
+  "Mapped Mongoose ValidationError": {
+    "status": 400,
+    "body": {
+      "success": false,
+      "message": "Validation failed.",
+      "errors": [
+        "phone failed regexp validation."
+      ]
+    }
+  },
+  "MongoDB driver readback (Appointment collection)": {
+    "_id": "6b17c6a89c77e74aa19152af",
+    "appointmentNo": "MS-cb7827f3-7245-4399-aede-6468b5b5d925",
+    "patientId": "6b17c6a7bfac53a63f660f11",
+    "doctorId": "6b17c6a601c176adb86687f4",
+    "date": "2026-12-09T00:00:00.000Z",
+    "timeSlot": "09:00",
+    "visitType": "video",
+    "fee": 400,
+    "status": "booked",
+    "createdAt": "2026-12-08T08:58:16.314Z",
+    "updatedAt": "2026-12-08T08:58:16.314Z",
+    "__v": 0
+  }
+}
